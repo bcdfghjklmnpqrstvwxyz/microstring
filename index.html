@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entropy v2 | Custom Security Lab</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --google-gray: #202124;
+            --google-blue: #1a73e8;
+            --border-light: #dadce0;
+            --bg-white: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-white);
+            color: var(--google-gray);
+            min-height: 100vh;
+        }
+
+        .wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 80px 24px;
+        }
+
+        header { margin-bottom: 60px; }
+        .brand { font-weight: 700; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 20px; display: block; color: var(--google-blue); }
+        h1 { font-size: clamp(32px, 6vw, 56px); font-weight: 700; letter-spacing: -1.5px; margin-bottom: 15px; }
+
+        /* Options Grid */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+            padding: 30px;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .option-label { font-size: 0.9rem; font-weight: 500; color: #5f6368; }
+
+        /* Minimal Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px; width: 14px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: var(--google-blue); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Main Controls */
+        .input-row { margin-bottom: 30px; }
+        input[type="number"] {
+            border: none; border-bottom: 2px solid var(--google-gray);
+            font-size: 1.5rem; font-family: 'Roboto Mono', monospace;
+            width: 100px; outline: none; background: transparent;
+        }
+
+        .button-group { display: flex; gap: 12px; margin-bottom: 30px; }
+        button {
+            padding: 14px 28px; font-size: 13px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 1px;
+            cursor: pointer; transition: 0.2s; border-radius: 4px;
+        }
+        .btn-primary { background: var(--google-gray); color: white; border: none; }
+        .btn-secondary { background: transparent; border: 1px solid var(--border-light); color: var(--google-gray); }
+        
+        .output-box {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 8px;
+            font-family: 'Roboto Mono', monospace;
+            word-break: break-all;
+            font-size: 1.1rem;
+            min-height: 100px;
+            display: flex; align-items: center;
+            border: 1px solid var(--border-light);
+        }
+
+        .toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: #323232; color: white; padding: 12px 24px;
+            border-radius: 4px; font-size: 14px; display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <header>
+            <span class="brand">Advanced Entropy</span>
+            <h1>Generator Configuration</h1>
+        </header>
+
+        <div class="input-row">
+            <p style="margin-bottom: 10px; font-size: 0.9rem; color: #5f6368;">String Length</p>
+            <input type="number" id="charLen" value="32" min="4" max="512">
+        </div>
+
+        <div class="options-grid">
+            <div class="option-item">
+                <span class="option-label">Uppercase (A-Z)</span>
+                <label class="switch"><input type="checkbox" id="up" checked><span class="slider"></span></label>
+            </div>
+            <div class="option-item">
+                <span class="option-label">Lowercase (a-z)</span>
+                <label class="switch"><input type="checkbox" id="low" checked><span class="slider"></span></label>
+            </div>
+            <div class="option-item">
+                <span class="option-label">Numbers (0-9)</span>
+                <label class="switch"><input type="checkbox" id="num" checked><span class="slider"></span></label>
+            </div>
+            <div class="option-item">
+                <span class="option-label">Symbols ($%#@)</span>
+                <label class="switch"><input type="checkbox" id="sym" checked><span class="slider"></span></label>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-primary" onclick="generate()">Generate</button>
+            <button class="btn-secondary" onclick="copy()">Copy</button>
+        </div>
+
+        <div class="output-box" id="result">
+            Configure options and click generate...
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        function generate() {
+            const length = document.getElementById('charLen').value;
+            const hasUp = document.getElementById('up').checked;
+            const hasLow = document.getElementById('low').checked;
+            const hasNum = document.getElementById('num').checked;
+            const hasSym = document.getElementById('sym').checked;
+
+            const sets = {
+                up: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                low: "abcdefghijklmnopqrstuvwxyz",
+                num: "0123456789",
+                sym: "!@#$%^&*()-_=+[]{}|;:,.<>?"
+            };
+
+            let charset = "";
+            if (hasUp) charset += sets.up;
+            if (hasLow) charset += sets.low;
+            if (hasNum) charset += sets.num;
+            if (hasSym) charset += sets.sym;
+
+            if (charset === "") {
+                showToast("Please select at least one option.");
+                return;
+            }
+
+            let result = "";
+            const randomValues = new Uint32Array(parseInt(length));
+            window.crypto.getRandomValues(randomValues);
+
+            for (let i = 0; i < length; i++) {
+                result += charset[randomValues[i] % charset.length];
+            }
+
+            document.getElementById('result').innerText = result;
+        }
+
+        async function copy() {
+            const text = document.getElementById('result').innerText;
+            if (text.includes("Configure")) return;
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast("Copied to clipboard");
+            } catch (err) {
+                showToast("Failed to copy");
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 2000);
+        }
+    </script>
+</body>
+</html>
